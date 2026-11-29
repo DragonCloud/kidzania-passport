@@ -12,7 +12,7 @@ describe('jobs.json', () => {
   it('品牌欄位無頭尾空白；救護員品牌已修正', () => {
     for (const j of JOBS) if (j.sponsor) expect(j.sponsor).toBe(j.sponsor.trim());
     expect(jobById('job-paramedic')?.sponsor).toBe('國泰健康園區 Cathay Health Park 急診室');
-    expect(jobById('job-yakiniku')?.sponsor).toBe('橘炎 Ju Yan');
+    expect(jobById('job-yakiniku')?.sponsor).toBe('胡同燒肉');
   });
 
   it('空白欄位保持 null，不補值', () => {
