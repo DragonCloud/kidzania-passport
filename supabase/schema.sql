@@ -179,11 +179,28 @@ begin
   if n = 0 then raise exception 'record not found'; end if;
 end $$;
 
--- 保活：GitHub Actions 每天用 anon key 呼叫一次
--- [修正 2026-11-27] 回傳常數，不透露任何資料（仍會對資料庫發出查詢，算作活動）
+-- 保活：GitHub Actions 每 6 小時用 anon key 呼叫一次
+-- [修正 AI-39] 只回常數 select 1 疑似不算資料庫活動，改成真正讀寫一張只給保活用的小表。
+-- 保活表只有 1 列、不含任何家庭資料；anon／authenticated 不能直接存取，也不開放 REST，
+-- 只能經由 security definer 的 keepalive() 讀寫，且 keepalive() 仍只回傳常數 1。
+create table if not exists public.keepalive (
+  id integer primary key default 1 check (id = 1),
+  last_ping timestamptz not null default now()
+);
+insert into public.keepalive (id) values (1) on conflict (id) do nothing;
+alter table public.keepalive enable row level security; -- 不建立任何 policy：REST 直接存取一律拒絕
+revoke all on public.keepalive from public, anon, authenticated;
+
 create or replace function public.keepalive()
-returns integer language sql stable as $$
-  select 1;
+returns integer language plpgsql volatile security definer set search_path = public as $$
+begin
+  update public.keepalive set last_ping = now() where id = 1;
+  if not found then
+    insert into public.keepalive (id) values (1) on conflict (id) do update set last_ping = now();
+  end if;
+  perform 1 from public.keepalive where id = 1; -- 明確讀取資料表
+  return 1;
+end;
 $$;
 
 revoke all on function public.create_family(text), public.create_invite(), public.join_family(text), public.restore_record(text, text, jsonb) from public, anon;

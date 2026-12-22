@@ -135,7 +135,8 @@ npm run build        # 會先檢查 JSON 與 CSV 一致，再型別檢查，最�
 
 Supabase 免費專案一週內沒有活動會暫停（暫停前會寄信通知專案擁有者）。
 
-- `.github/workflows/keepalive.yml` 每天呼叫一次 `keepalive()`，使用同樣的兩個 Variables；未設定時自動略過
+- `.github/workflows/keepalive.yml` 每 6 小時呼叫一次 `keepalive()`，使用同樣的兩個 Variables；未設定時自動略過
+- `keepalive()` 會真正讀寫一張只給保活用的小表 `public.keepalive`（只有 1 列時間戳，不含家庭資料；anon 無法直接存取），仍只回傳常數 1。既有線上資料庫請用 `supabase/keepalive-v2-live.sql` 套用（可重複執行）
 - 公開 repo 60 天沒有任何 commit，GitHub 會停用排程 workflow（會寄信），到 Actions 頁按啟用即可
 - 若專案已暫停：到 Supabase 後台打開專案，按 **Resume project**（暫停後 1 年內資料都在）
 - App 連不上時一律視為離線，紀錄留在手機；恢復後自動補送

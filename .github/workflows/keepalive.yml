@@ -1,10 +1,11 @@
 name: Supabase keepalive
 
-# Supabase 免費專案一週沒有活動會自動暫停；每天呼叫一次 rpc keepalive() 保持活動。
+# Supabase 免費專案一週沒有活動會自動暫停；每 6 小時呼叫一次 rpc keepalive()，
+# keepalive() 會真正讀寫只給保活用的 public.keepalive 小表（不含任何家庭資料），產生資料表活動。
 # 注意：公開 repo 60 天沒有任何 commit，GitHub 會停用排程 workflow（會寄信通知），到 Actions 頁按啟用即可。
 on:
   schedule:
-    - cron: '17 1 * * *' # 每天 UTC 01:17（台北 09:17）
+    - cron: '17 1,7,13,19 * * *' # 每 6 小時一次：UTC 01:17、07:17、13:17、19:17
   workflow_dispatch:
 
 permissions:

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { asUser, createSupabaseLikeDb, USERS } from './pgSupabase';
@@ -142,6 +143,32 @@ describe('2026-11-27 schema 修正', () => {
     expect(await asUser(db, null, `select public.keepalive() as n`)).toEqual([{ n: 1 }]);
     await asUser(db, S, `select public.create_family('陌生人的家')`);
     expect(await asUser(db, null, `select public.keepalive() as n`)).toEqual([{ n: 1 }]);
+  });
+
+  it('keepalive() 讀寫保活表；anon 不能直接存取保活表與任何家庭資料表', async () => {
+    const lastPing = async () => (await db.query<{ t: string }>(`select last_ping::text as t from public.keepalive`)).rows;
+    const before = (await lastPing())[0]!.t;
+    await new Promise((r) => setTimeout(r, 20));
+    expect(await asUser(db, null, `select public.keepalive() as n`)).toEqual([{ n: 1 }]);
+    const after = await lastPing();
+    expect(after).toHaveLength(1);
+    expect(after[0]!.t > before).toBe(true);
+    for (const role of [null, S]) {
+      await expect(asUser(db, role, `select * from public.keepalive`)).rejects.toThrow('permission denied');
+      await expect(asUser(db, role, `update public.keepalive set last_ping = now()`)).rejects.toThrow('permission denied');
+    }
+    for (const t of ['families', 'family_members', 'family_invites', 'records']) {
+      await expect(asUser(db, null, `select * from public.${t}`)).rejects.toThrow('permission denied');
+    }
+  });
+
+  it('keepalive-v2-live.sql 可重複執行，執行後行為不變', async () => {
+    const sql = readFileSync(new URL('./keepalive-v2-live.sql', import.meta.url), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+    expect(await asUser(db, null, `select public.keepalive() as n`)).toEqual([{ n: 1 }]);
+    expect((await db.query(`select 1 from public.keepalive`)).rows).toHaveLength(1);
+    await expect(asUser(db, null, `select * from public.keepalive`)).rejects.toThrow('permission denied');
   });
 
   it('成員只能改家庭名稱，不能改 owner_id', async () => {
