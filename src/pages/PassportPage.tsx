@@ -18,6 +18,7 @@ import { eligibility, formatAge } from '../lib/age';
 import { formatISODate, formatNtd, localDateISO } from '../lib/format';
 import { JOBS } from '../lib/jobs';
 import { pickCurrentVisit } from '../lib/visits';
+import { buildVisitRows } from '../lib/visitReview';
 import type { Completion } from '../types/models';
 
 function Thumb({ c, onOpen }: { c: Completion; onOpen: (c: Completion) => void }) {
@@ -62,6 +63,8 @@ export default function PassportPage() {
     for (const c of completions) if (!anyAfter.has(c.jobId)) set.add(c.jobId);
     return set;
   }, [completions, child.passport]);
+
+  const visitRows = useMemo(() => buildVisitRows(visits, completions), [visits, completions]);
 
   const wallJobs = wall === 'done' ? JOBS.filter((j) => stats.has(j.id)) : JOBS;
 
@@ -152,6 +155,30 @@ export default function PassportPage() {
                 </li>
               );
             })}
+          </ul>
+        )}
+      </section>
+
+      <section className="mt-8">
+        <h2 className="mb-3 text-lg font-black">入園紀錄</h2>
+        {visitRows.length === 0 ? (
+          <p className="rounded-2xl bg-white p-6 text-center text-sm text-ink/50 ring-1 ring-ink/5">建立入園紀錄後，這裡會列出每次入園的回顧。</p>
+        ) : (
+          <ul className="space-y-2">
+            {visitRows.map((r) => (
+              <li key={r.visit.id}>
+                <Link to={`/passport/visit/${r.visit.id}`} className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-ink/5">
+                  <span className="min-w-0">
+                    <span className="block font-bold">{formatISODate(r.visit.visitDate)}</span>
+                    <span className="text-xs text-ink/50">第 {r.visitNumber} 次入園</span>
+                  </span>
+                  <span className="shrink-0 text-right text-sm tabular-nums">
+                    <b>{r.jobCount}</b> 個職業
+                    <span className="block text-xs text-ink/55">首次 {r.firstJobCount} 個 ›</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
           </ul>
         )}
       </section>

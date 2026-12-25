@@ -6,6 +6,7 @@ import JobDetailPage from './pages/JobDetailPage';
 import MapPage from './pages/MapPage';
 import PassportPage from './pages/PassportPage';
 import StampPage from './pages/StampPage';
+import VisitReviewPage from './pages/VisitReviewPage';
 import WalletPage from './pages/WalletPage';
 import SettingsPage from './pages/SettingsPage';
 import { UpdatePrompt } from './components/UpdatePrompt';
@@ -45,6 +46,7 @@ export default function App() {
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
           <Route path="/job/:id" element={<JobDetailPage />} />
+          <Route path="/passport/visit/:id" element={<VisitReviewPage />} />
           <Route path="/passport/wallet" element={<WalletPage />} />
           <Route path="/job/:id/stamp" element={<StampPage mode="new" />} />
           <Route path="/completion/:id/edit" element={<StampPage mode="edit" />} />

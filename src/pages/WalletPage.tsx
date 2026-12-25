@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { STARTING_KIDZOS } from '../config/defaults';
 import { db } from '../db/db';
 import { BottomSheet } from '../components/BottomSheet';
@@ -102,9 +102,14 @@ export default function WalletPage() {
                   </p>
                 </div>
                 {visit && (
-                  <button type="button" onClick={() => setVisitSheet(true)} className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold">
-                    編輯入園
-                  </button>
+                  <div className="flex gap-2">
+                    <Link to={`/passport/visit/${visit.id}`} className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold">
+                      入園回顧 ›
+                    </Link>
+                    <button type="button" onClick={() => setVisitSheet(true)} className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold">
+                      編輯入園
+                    </button>
+                  </div>
                 )}
               </div>
               <div className="mt-4 flex gap-4 text-xs text-white/70">
