@@ -186,7 +186,7 @@ export interface StoredBlob {
   uploaded?: boolean;
 }
 
-export type SettingKey = 'officialMap1F' | 'officialMap2F' | 'showServiceIcons' | 'soundOn' | 'lastBackupAt';
+export type SettingKey = 'officialMap1F' | 'officialMap2F' | 'showServiceIcons' | 'soundOn' | 'lastBackupAt' | 'tripPlan';
 
 export interface AppSetting {
   key: SettingKey;

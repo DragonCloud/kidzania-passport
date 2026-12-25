@@ -9,6 +9,7 @@ import { FacilityLayer, PinLayer, type PinView } from '../components/map/PinLaye
 import { useChild } from '../hooks/useChild';
 import { useCompletions } from '../hooks/useCompletions';
 import { useSetting } from '../hooks/useSetting';
+import { useTripPlan } from '../hooks/useTripPlan';
 import { canJoinNow, eligibility } from '../lib/age';
 import { formatAgeReq } from '../lib/format';
 import { FACILITIES, facilitiesForFloor, pinsForFloor, pinState } from '../lib/jobs';
@@ -65,6 +66,17 @@ export default function MapPage() {
       })),
     [floor, years, stats],
   );
+  // 「我的順序」：pin key → 該館計畫職業的最小順序
+  const planMode = params.get('plan') === '1';
+  const { order: planOrderByJob } = useTripPlan();
+  const planOrder = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const { pin } of pins) {
+      const ns = pin.jobs.map((j) => planOrderByJob.get(j.id)).filter((n): n is number => n !== undefined);
+      if (ns.length) m.set(pin.key, Math.min(...ns));
+    }
+    return m;
+  }, [pins, planOrderByJob]);
   const facilities = useMemo(() => facilitiesForFloor(floor), [floor]);
 
   const setQuery = useCallback(
@@ -138,6 +150,25 @@ export default function MapPage() {
         <p className="mt-1 text-xs text-ink/55">
           {floor}F：可去 {openCount} 館・已完成 {doneCount} 館・點圖釘看職業
         </p>
+        <div className="mt-1.5 flex items-center gap-2" role="group" aria-label="圖釘數字">
+          <span className="text-xs text-ink/55">圖釘數字</span>
+          {([false, true] as const).map((on) => (
+            <button
+              key={String(on)}
+              type="button"
+              aria-pressed={planMode === on}
+              onClick={() => setQuery({ plan: on ? '1' : null })}
+              className={`rounded-full px-3 py-1 text-xs font-bold ${planMode === on ? 'bg-ink text-white' : 'bg-ink/[0.06] text-ink/65'}`}
+            >
+              {on ? '我的順序' : '官方編號'}
+            </button>
+          ))}
+        </div>
+        {planMode && (
+          <p className="mt-1 text-[11px] text-ink/55">
+            {planOrder.size === 0 ? `${floor}F 沒有排進清單的職業；` : ''}圖釘中央＝我的順序，下方小標＝官方編號；淡色＝不在清單。
+          </p>
+        )}
       </header>
 
       <div className="relative mt-2 min-h-0 flex-1">
@@ -152,7 +183,7 @@ export default function MapPage() {
               selectedId={facId}
               onSelect={(id) => setQuery({ fac: id, pin: null })}
             />
-            <PinLayer pins={pins} floor={floor} compact={compact} selectedKey={pinKey} onSelect={(k) => setQuery({ pin: k, fac: null })} />
+            <PinLayer pins={pins} floor={floor} compact={compact} selectedKey={pinKey} onSelect={(k) => setQuery({ pin: k, fac: null })} planOrder={planMode ? planOrder : undefined} />
           </div>
           {zoomIndex === 0 && <p className="px-4 py-3 text-center text-xs text-ink/45">點圖釘看職業；按右下「＋」放大後可上下左右滑動</p>}
         </div>
@@ -219,7 +250,10 @@ export default function MapPage() {
                 <li key={j.id}>
                   <Link to={`/job/${j.id}`} className="block rounded-2xl bg-white p-3 ring-1 ring-ink/5 active:bg-ink/[0.03]">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold">{j.nameZh}</span>
+                      <span className="font-bold">
+                        {planMode && planOrderByJob.has(j.id) && <span className="mr-1.5 rounded-full bg-ink px-1.5 py-0.5 text-xs text-white">我的第 {planOrderByJob.get(j.id)}</span>}
+                        {j.nameZh}
+                      </span>
                       <span className="text-sm font-bold text-brand">詳情 ›</span>
                     </div>
                     <p className="mt-0.5 text-xs text-ink/55">

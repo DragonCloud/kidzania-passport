@@ -5,6 +5,7 @@ import { EconomyTag } from '../components/EconomyTag';
 import { IconAlert, IconClock, IconExternal, IconPin, IconStamp } from '../components/icons';
 import { JobStatusBadges } from '../components/JobBadges';
 import { PageHeader } from '../components/PageHeader';
+import { PlanToggleButton } from '../components/PlanToggleButton';
 import { useBlobUrl } from '../hooks/useBlobUrl';
 import { useChild } from '../hooks/useChild';
 import { useJobCompletions } from '../hooks/useCompletions';
@@ -122,6 +123,8 @@ export default function JobDetailPage() {
           <EconomyTag job={job} />
           <JobStatusBadges job={job} eligibility={e} stats={stats} />
         </div>
+
+        <PlanToggleButton job={job} />
 
         {ageBlocked && (
           <p className="mt-3 flex items-start gap-2 rounded-2xl bg-stone-100 p-3 text-sm text-stone-700">

@@ -32,11 +32,14 @@ export function PinLayer({
   compact = false,
   selectedKey,
   onSelect,
+  planOrder,
 }: {
   pins: PinView[];
   floor: number;
   /** 全景縮放時用小圖釘 */
   compact?: boolean;
+  /** 「我的順序」模式：pin key → 順序（一館多職業取最小）；不在清單的圖釘淡化 */
+  planOrder?: Map<string, number>;
   selectedKey: string | null;
   onSelect: (key: string) => void;
 }) {
@@ -45,17 +48,24 @@ export function PinLayer({
       {pins.map(({ pin, state }) => {
         const names = pin.jobs.map((j) => j.nameZh).join('、');
         const status = state.kind === 'done' ? '已完成' : state.kind === 'partial' ? `完成 ${state.doneCount}/${state.total}` : state.kind === 'locked' ? '年齡未到' : '可參加';
+        const order = planOrder?.get(pin.key);
+        const dim = planOrder && order === undefined ? ' opacity-35' : '';
         return (
           <button
             key={pin.key}
             type="button"
             data-pin={pin.key}
             onClick={() => onSelect(pin.key)}
-            className={pinClasses(state, floor, selectedKey === pin.key, compact)}
+            className={pinClasses(state, floor, selectedKey === pin.key, compact) + dim}
             style={{ left: pct(pin.x), top: pct(pin.y) }}
-            aria-label={`${pin.mapNo ?? ''} 號 ${names}，${status}${state.pending ? '，待確認' : ''}`}
+            aria-label={`${order !== undefined ? `我的順序第 ${order}，` : ''}${pin.mapNo ?? ''} 號 ${names}，${status}${state.pending ? '，待確認' : ''}`}
           >
-            {pin.mapNo ?? '?'}
+            {planOrder && order !== undefined ? order : (pin.mapNo ?? '?')}
+            {planOrder && order !== undefined && !compact && (
+              <span className="pointer-events-none absolute top-full left-1/2 mt-0.5 -translate-x-1/2 rounded bg-white/90 px-1 text-[9px] leading-3 font-bold whitespace-nowrap text-ink/70 ring-1 ring-ink/10">
+                {pin.mapNo ?? '?'}號
+              </span>
+            )}
             {state.pending && (
               <span className={`pointer-events-none absolute rounded-full border-2 border-dashed border-amber-500 ${compact ? '-inset-1' : '-inset-1.5'}`} />
             )}

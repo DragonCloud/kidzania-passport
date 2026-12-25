@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ChildSetupCard } from '../components/ChildSetupCard';
 import { FilterSheet } from '../components/FilterSheet';
 import { IconFilter, IconSearch } from '../components/icons';
@@ -18,6 +18,9 @@ import {
   type JobFilters,
 } from '../lib/filters';
 import { JOBS } from '../lib/jobs';
+import { addJob, doneJobIds, isBlocked, removeJob } from '../lib/tripPlan';
+import { updateTripPlan } from '../lib/tripPlanStore';
+import { useTripPlan } from '../hooks/useTripPlan';
 
 /**
  * 點進職業詳情時記住總覽的捲動位置，返回時還原。
@@ -30,7 +33,7 @@ export default function HomePage() {
   const filters = useMemo(() => filtersFromParams(params), [params]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const { loaded: childLoaded, child, displayName, age, years } = useChild();
-  const { loaded: completionsLoaded, stats } = useCompletions();
+  const { loaded: completionsLoaded, completions, stats } = useCompletions();
   // 生日與完成紀錄從 IndexedDB 讀完前不排清單，避免年齡未到的職業先出現再被移到最後
   const ready = childLoaded && completionsLoaded;
 
@@ -43,6 +46,13 @@ export default function HomePage() {
   const joinableCount = useMemo(
     () => (years === null ? JOBS.length : JOBS.filter((j) => canJoinNow(eligibility(j, years))).length),
     [years],
+  );
+  const { plan, planYears } = useTripPlan();
+  const planDone = useMemo(() => (plan ? doneJobIds(plan, completions) : new Set<string>()), [plan, completions]);
+  const planIds = useMemo(() => new Set(plan?.items.map((it) => it.jobId)), [plan]);
+  const togglePlan = useCallback(
+    (jobId: string) => void updateTripPlan((p) => (p.items.some((it) => it.jobId === jobId) ? removeJob(p, jobId) : addJob(p, jobId))),
+    [],
   );
   const collected = stats.size;
   const advanced = activeFilterCount(filters);
@@ -94,6 +104,18 @@ export default function HomePage() {
           <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${(collected / JOBS.length) * 100}%` }} />
         </div>
       </section>
+
+      <Link
+        to="/plan"
+        className="mt-3 flex items-center justify-between gap-2 rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-ink/5 active:scale-[0.99]"
+      >
+        <span className="text-sm font-bold">
+          {plan && plan.items.length > 0
+            ? `這次想做 ${plan.items.length} 項・已完成 ${planDone.size}`
+            : '挑這次想做的職業'}
+        </span>
+        <span className="text-lg font-bold text-brand" aria-hidden="true">›</span>
+      </Link>
 
       <div className="sticky top-0 z-20 -mx-4 mt-4 bg-paper/95 px-4 pt-2 pb-3 backdrop-blur safe-top">
         <label className="relative block">
@@ -160,7 +182,14 @@ export default function HomePage() {
         <ul className="space-y-2.5">
           {rows.map((row) => (
             <li key={row.job.id}>
-              <JobCard row={row} />
+              <JobCard
+                row={row}
+                plan={{
+                  inPlan: planIds.has(row.job.id),
+                  canAdd: !isBlocked(eligibility(row.job, planYears)),
+                  onToggle: () => togglePlan(row.job.id),
+                }}
+              />
             </li>
           ))}
         </ul>

@@ -1,5 +1,6 @@
 import { db, type AppDB } from '../db/db';
 import type { SettingKey } from '../types/models';
+import type { TripPlan } from './tripPlan';
 
 export interface SettingValues {
   /** 使用者自行載入的官方地圖 blob id（只存本機） */
@@ -11,6 +12,8 @@ export interface SettingValues {
   soundOn: boolean;
   /** 上次匯出備份的時間（ms） */
   lastBackupAt: number | null;
+  /** 到訪前預排清單（只存本機，不同步） */
+  tripPlan: TripPlan | null;
 }
 
 export const SETTING_DEFAULTS: SettingValues = {
@@ -19,6 +22,7 @@ export const SETTING_DEFAULTS: SettingValues = {
   showServiceIcons: true,
   soundOn: true,
   lastBackupAt: null,
+  tripPlan: null,
 };
 
 export async function getSetting<K extends SettingKey>(key: K, d: AppDB = db): Promise<SettingValues[K]> {
