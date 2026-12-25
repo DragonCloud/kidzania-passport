@@ -61,8 +61,13 @@ export function PinLayer({
             aria-label={`${order !== undefined ? `我的順序第 ${order}，` : ''}${pin.mapNo ?? ''} 號 ${names}，${status}${state.pending ? '，待確認' : ''}`}
           >
             {planOrder && order !== undefined ? order : (pin.mapNo ?? '?')}
-            {planOrder && order !== undefined && !compact && (
-              <span className="pointer-events-none absolute top-full left-1/2 mt-0.5 -translate-x-1/2 rounded bg-white/90 px-1 text-[9px] leading-3 font-bold whitespace-nowrap text-ink/70 ring-1 ring-ink/10">
+            {planOrder && order !== undefined && (
+              <span
+                data-official-no
+                className={`pointer-events-none absolute top-full left-1/2 -translate-x-1/2 rounded bg-white/95 font-bold whitespace-nowrap text-ink/80 ring-1 ring-ink/15 ${
+                  compact ? 'mt-px px-0.5 text-[8px] leading-[10px]' : 'mt-0.5 px-1 text-[9px] leading-3'
+                }`}
+              >
                 {pin.mapNo ?? '?'}號
               </span>
             )}
