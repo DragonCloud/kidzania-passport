@@ -17,13 +17,13 @@ import { FACILITIES, facilitiesForFloor, pinsForFloor, pinState } from '../lib/j
 import { setSetting } from '../lib/settings';
 import type { Floor } from '../types/models';
 
-/** 縮放級距：全景（寬度剛好）→ 填滿高度（預設）→ 再放大 1.5 倍 */
+/** 縮放級距：全景（寬度剛好）→ 填滿高度（預設，等比例放大，左右滑動看全圖）→ 再放大 1.5 倍 */
 function zoomLevels(fitHeight: number): number[] {
   const fit = Math.max(1.2, fitHeight);
   return [1, fit, fit * 1.5];
 }
-/** 一般開啟：寬度剛好（整層都看得到）；從職業頁指定圖釘開啟：填滿高度並置中到圖釘 */
-const DEFAULT_ZOOM_INDEX = 0;
+/** 預設填滿畫面高度（手機直式時地圖明顯變大，可左右滑動）；右下「－」可縮回全景。指定圖釘開啟時同樣填滿高度並置中到圖釘 */
+const DEFAULT_ZOOM_INDEX = 1;
 const PIN_ZOOM_INDEX = 1;
 /** 低於這個縮放倍率時改用小圖釘 */
 const COMPACT_BELOW = 1.6;
@@ -202,7 +202,11 @@ export default function MapPage() {
             />
             <PinLayer pins={pins} floor={floor} compact={compact} selectedKey={pinKey} onSelect={(k) => setQuery({ pin: k, fac: null })} planOrder={planMode ? planOrder : undefined} project={project} />
           </div>
-          {zoomIndex === 0 && <p className="px-4 py-3 text-center text-xs text-ink/45">點圖釘看職業；按右下「＋」放大後可上下左右滑動</p>}
+          {zoomIndex <= 1 && (
+            <p className="px-4 py-3 text-center text-xs text-ink/45">
+              {zoomIndex === 0 ? '點圖釘看職業；按右下「＋」放大後可上下左右滑動' : '點圖釘看職業；左右滑動看完整地圖，按右下「－」縮小看全景、「＋」再放大'}
+            </p>
+          )}
         </div>
 
         <div className="absolute right-3 bottom-3 flex flex-col overflow-hidden rounded-2xl bg-white shadow-md ring-1 ring-ink/10">

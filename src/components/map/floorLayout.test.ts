@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import jobs from '../../data/jobs.json';
 import facilities from '../../data/facilities.json';
 import { FLOOR_LAYOUT, designToFrame } from './floorLayout';
-import { toOfficialCoord } from '../../config/defaults';
+import { OFFICIAL_CROP_FRAMES, MAP_FRAMES, toOfficialCoord } from '../../config/defaults';
 import type { Floor } from '../../types/models';
 
 const FLOORS: Floor[] = [1, 2];
@@ -55,4 +55,32 @@ describe('重畫示意圖的場館外框', () => {
         }
     });
   }
+});
+
+/** 官方裁切圖（2000 單位寬）上各館編號／字母標籤的中心，人工量測 */
+const OFFICIAL_LABELS_1F: Record<string, [number, number]> = {
+  'job:1': [1387, 78], 'job:2': [1619, 667], 'job:3': [1498, 667], 'job:4': [1422, 667], 'job:5': [1278, 754],
+  'job:6': [1043, 667], 'job:7': [825, 662], 'job:8': [695, 662], 'job:9': [369, 811], 'job:10': [283, 649],
+  'job:11': [283, 553], 'job:12': [283, 459], 'job:13': [193, 151], 'job:14': [435, 73], 'job:15': [522, 73],
+  'job:16': [686, 159], 'job:17': [686, 287], 'job:18': [774, 159], 'job:19': [970, 334], 'job:20': [970, 391],
+  'job:21': [1098, 422], 'job:22': [1176, 422], 'job:23': [1135, 335], 'job:24': [1393, 335], 'job:25': [1465, 353],
+  'job:26': [1528, 353], 'job:27': [1595, 408], 'job:28': [1435, 408], 'job:29': [1344, 408],
+  'fac-1f-a': [1248, 85], 'fac-1f-b': [1456, 78], 'fac-1f-c': [1912, 433], 'fac-1f-d': [1920, 521], 'fac-1f-e': [1858, 637],
+  'fac-1f-f': [1795, 687], 'fac-1f-g': [1717, 740], 'fac-1f-h': [773, 508], 'fac-1f-i': [696, 508], 'fac-1f-s': [1329, 335],
+  'fac-1f-t': [1713, 394], 'fac-1f-r': [1073, 85],
+};
+
+describe('1F 圖釘對回官方圖標籤位置', () => {
+  it('每個圖釘距官方標籤中心 ≤ 40 單位（官方圖疊圖模式也落在建築上）', () => {
+    const [ml, mt, mr, mb] = MAP_FRAMES[1];
+    const [cl, ct, cr] = OFFICIAL_CROP_FRAMES[1];
+    const s = (cr - cl) / 2000;
+    for (const [id, [lx, ly]] of Object.entries(OFFICIAL_LABELS_1F)) {
+      const p = pinMap.get(id)!;
+      expect(p, id).toBeTruthy();
+      const dx = (ml + p.x * (mr - ml) - cl) / s;
+      const dy = (mt + p.y * (mb - mt) - ct) / s;
+      expect(Math.hypot(dx - lx, dy - ly), `${id} 偏離官方標籤 (${dx.toFixed(0)},${dy.toFixed(0)}) vs (${lx},${ly})`).toBeLessThanOrEqual(40);
+    }
+  });
 });
