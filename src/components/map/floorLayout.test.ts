@@ -68,6 +68,8 @@ const OFFICIAL_LABELS_1F: Record<string, [number, number]> = {
   'fac-1f-a': [1248, 85], 'fac-1f-b': [1456, 78], 'fac-1f-c': [1912, 433], 'fac-1f-d': [1920, 521], 'fac-1f-e': [1858, 637],
   'fac-1f-f': [1795, 687], 'fac-1f-g': [1717, 740], 'fac-1f-h': [773, 508], 'fac-1f-i': [696, 508], 'fac-1f-s': [1329, 335],
   'fac-1f-t': [1713, 394], 'fac-1f-r': [1073, 85],
+  // 9 號館旁：廁所、醫療室、AED 圖示
+  'fac-1f-restroom-west': [197, 810], 'fac-1f-clinic-west': [268, 810], 'fac-1f-aed-west': [268, 852],
 };
 
 describe('1F 圖釘對回官方圖標籤位置', () => {

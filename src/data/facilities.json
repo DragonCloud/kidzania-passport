@@ -279,8 +279,8 @@
     "letter": null,
     "nameZh": "廁所（鮮乳研究中心旁）",
     "floor": 1,
-    "x": 0.105,
-    "y": 0.84,
+    "x": 0.095,
+    "y": 0.868,
     "facilityType": "服務設施",
     "sponsor": null,
     "notes": "9 號館西側，旁有醫療室與 AED"
@@ -290,8 +290,8 @@
     "letter": null,
     "nameZh": "醫療室（鮮乳研究中心旁）",
     "floor": 1,
-    "x": 0.125,
-    "y": 0.84,
+    "x": 0.131,
+    "y": 0.868,
     "facilityType": "服務設施",
     "sponsor": null,
     "notes": null
@@ -301,8 +301,8 @@
     "letter": null,
     "nameZh": "AED（鮮乳研究中心旁）",
     "floor": 1,
-    "x": 0.125,
-    "y": 0.875,
+    "x": 0.131,
+    "y": 0.904,
     "facilityType": "服務設施",
     "sponsor": null,
     "notes": null
