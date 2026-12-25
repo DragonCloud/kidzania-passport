@@ -18,7 +18,7 @@ import { useSetting } from '../hooks/useSetting';
 import { formatAge } from '../lib/age';
 import { BackupError, clearAllData, downloadBlob, exportBackup, importBackup, inspectBackup, type ImportSummary } from '../lib/backup';
 import { formatDateTime } from '../lib/format';
-import { looksLikeFullPage, removeOfficialMap, saveOfficialMap } from '../lib/officialMap';
+import { classifyOfficialImage, removeOfficialMap, saveOfficialMap } from '../lib/officialMap';
 import { prepareMapImage } from '../lib/photo';
 import { setSetting } from '../lib/settings';
 import type { Floor } from '../types/models';
@@ -238,7 +238,8 @@ export default function SettingsPage() {
       <Card title="官方地圖（只存在這支手機）">
         <p className="text-sm text-ink/65">網站本身只有自繪示意圖。若你有官方城市地圖，可以在這裡載入當作底圖，圖檔不會上傳、也不在網站裡。</p>
         <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs text-ink/50">
-          <li>請用 PDF「整頁」輸出的圖片（1 樓、2 樓各一張），圖釘才會對準。</li>
+          <li>可以載入這次裁好的 1 樓／2 樓圖（1 樓選 1F、2 樓選 2F），圖釘會自動對準。</li>
+          <li>若載入舊的 PDF 整頁圖（約 1.414 比例）也仍可用，顯示時會裁成同一個範圍。</li>
           <li>PDF 可先用「檔案」App 或電腦轉成 JPG／PNG。</li>
         </ul>
         <div className="mt-3 space-y-2">
@@ -485,7 +486,11 @@ function OfficialMapRow({ floor, loadedId, onMessage }: { floor: Floor; loadedId
     try {
       const { blob, width, height } = await prepareMapImage(f);
       await saveOfficialMap(floor, blob);
-      onMessage(looksLikeFullPage(width, height) ? `${floor}F 官方地圖已載入` : `${floor}F 已載入，但圖片比例不像整頁，圖釘可能對不準`);
+      onMessage(
+        classifyOfficialImage(floor, width, height) !== 'unknown'
+          ? `${floor}F 官方地圖已載入`
+          : `${floor}F 已載入，但圖片比例不像這次裁好的 ${floor} 樓圖或整頁圖，圖釘可能對不準`,
+      );
     } catch {
       onMessage('這張圖片無法讀取');
     } finally {

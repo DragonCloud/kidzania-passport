@@ -8,6 +8,10 @@ export interface PinView {
 
 const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
 
+/** 顯示官方圖時，把舊取景框座標換算成官方裁切框座標 */
+export type Project = (x: number, y: number) => { x: number; y: number };
+const identity: Project = (x, y) => ({ x, y });
+
 function pinClasses(state: PinState, floor: number, selected: boolean, compact: boolean): string {
   const size = compact ? 'h-5 w-5 text-[9px]' : 'h-8 w-8 text-[13px]';
   const base = `absolute flex ${size} -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full font-black tabular-nums shadow-md transition-transform`;
@@ -33,8 +37,10 @@ export function PinLayer({
   selectedKey,
   onSelect,
   planOrder,
+  project = identity,
 }: {
   pins: PinView[];
+  project?: Project;
   floor: number;
   /** 全景縮放時用小圖釘 */
   compact?: boolean;
@@ -57,7 +63,7 @@ export function PinLayer({
             data-pin={pin.key}
             onClick={() => onSelect(pin.key)}
             className={pinClasses(state, floor, selectedKey === pin.key, compact) + dim}
-            style={{ left: pct(pin.x), top: pct(pin.y) }}
+            style={{ left: pct(project(pin.x, pin.y).x), top: pct(project(pin.x, pin.y).y) }}
             aria-label={`${order !== undefined ? `我的順序第 ${order}，` : ''}${pin.mapNo ?? ''} 號 ${names}，${status}${state.pending ? '，待確認' : ''}`}
           >
             {planOrder && order !== undefined ? order : (pin.mapNo ?? '?')}
@@ -108,7 +114,9 @@ export function FacilityLayer({
   compact = false,
   selectedId,
   onSelect,
+  project = identity,
 }: {
+  project?: Project;
   facilities: Facility[];
   showService: boolean;
   compact?: boolean;
@@ -132,7 +140,7 @@ export function FacilityLayer({
                 ? `${compact ? 'h-3.5 min-w-3.5 text-[6px]' : 'h-5 min-w-5 text-[9px]'} rounded-md bg-sky-600 px-0.5 text-white`
                 : `${compact ? 'h-4 w-4 text-[8px]' : 'h-6 w-6 text-[11px]'} rounded-md bg-white text-ink/75 ring-1 ring-ink/25`
             }`}
-            style={{ left: pct(f.x), top: pct(f.y) }}
+            style={{ left: pct(project(f.x, f.y).x), top: pct(project(f.x, f.y).y) }}
             aria-label={`${f.letter ? `${f.letter} ` : ''}${f.nameZh}`}
           >
             {f.letter ?? serviceIcon(f)}

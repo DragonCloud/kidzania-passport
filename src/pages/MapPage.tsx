@@ -4,8 +4,9 @@ import { BottomSheet } from '../components/BottomSheet';
 import { EconomyTag } from '../components/EconomyTag';
 import { JobStatusBadges } from '../components/JobBadges';
 import { FloorSvg, VIEW_W, viewH } from '../components/map/FloorSvg';
-import { OfficialMapImage } from '../components/map/OfficialMapImage';
+import { OfficialMapImage, useOfficialImage } from '../components/map/OfficialMapImage';
 import { FacilityLayer, PinLayer, type PinView } from '../components/map/PinLayer';
+import { officialCropSize, toOfficialCoord } from '../config/defaults';
 import { useChild } from '../hooks/useChild';
 import { useCompletions } from '../hooks/useCompletions';
 import { useSetting } from '../hooks/useSetting';
@@ -50,7 +51,16 @@ export default function MapPage() {
     return () => ro.disconnect();
   }, []);
   const boxWidth = box.w;
-  const levels = zoomLevels(box.w ? box.h / (box.w * (viewH(floor) / VIEW_W)) : 2);
+  const officialImg = useOfficialImage(floor, official ?? null);
+  const showOfficial = !!officialImg && useOfficial;
+  // 顯示官方圖時，容器長寬比＝官方裁切框，圖釘座標換算過去；自繪示意圖維持原取景框
+  const crop = officialCropSize(floor);
+  const aspect = showOfficial ? crop.width / crop.height : VIEW_W / viewH(floor);
+  const project = useMemo(
+    () => (showOfficial ? (x: number, y: number) => toOfficialCoord(floor, x, y) : undefined),
+    [showOfficial, floor],
+  );
+  const levels = zoomLevels(box.w ? box.h / (box.w / aspect) : 2);
   const zoom = levels[zoomIndex]!;
   const compact = zoom < COMPACT_BELOW;
 
@@ -111,12 +121,13 @@ export default function MapPage() {
   const lastCentered = useRef('');
   useEffect(() => {
     if (!boxWidth) return;
-    const sig = `${floor}-${zoomIndex}-${boxWidth}`;
+    const sig = `${floor}-${zoomIndex}-${boxWidth}-${showOfficial}`;
     if (lastCentered.current === sig) return;
     lastCentered.current = sig;
     const p = pins.find((v) => v.pin.key === pinKey)?.pin;
-    requestAnimationFrame(() => (p ? centerOn(p.x, p.y, false) : centerOn(0.55, 0.5, false)));
-  }, [boxWidth, floor, zoomIndex, pins, pinKey, centerOn]);
+    const c = p ? (project ? project(p.x, p.y) : p) : { x: 0.55, y: 0.5 };
+    requestAnimationFrame(() => centerOn(c.x, c.y, false));
+  }, [boxWidth, floor, zoomIndex, pins, pinKey, centerOn, showOfficial, project]);
 
   const selectedPin = pins.find((v) => v.pin.key === pinKey) ?? null;
   const selectedFac = facId ? (FACILITIES.find((f) => f.id === facId) ?? null) : null;
@@ -174,16 +185,22 @@ export default function MapPage() {
       <div className="relative mt-2 min-h-0 flex-1">
         <div ref={scroller} className="h-full overflow-auto overscroll-contain bg-[#f6efe2]" style={{ touchAction: 'pan-x pan-y' }}>
           <div className="relative" style={{ width: boxWidth ? boxWidth * zoom : '100%' }}>
-            <FloorSvg floor={floor} />
-            {official && useOfficial && <OfficialMapImage floor={floor} blobId={official} />}
+            {showOfficial ? (
+              <div style={{ aspectRatio: aspect }}>
+                <OfficialMapImage floor={floor} url={officialImg.url} kind={officialImg.kind} />
+              </div>
+            ) : (
+              <FloorSvg floor={floor} />
+            )}
             <FacilityLayer
               facilities={facilities}
               showService={showService}
               compact={compact}
               selectedId={facId}
               onSelect={(id) => setQuery({ fac: id, pin: null })}
+              project={project}
             />
-            <PinLayer pins={pins} floor={floor} compact={compact} selectedKey={pinKey} onSelect={(k) => setQuery({ pin: k, fac: null })} planOrder={planMode ? planOrder : undefined} />
+            <PinLayer pins={pins} floor={floor} compact={compact} selectedKey={pinKey} onSelect={(k) => setQuery({ pin: k, fac: null })} planOrder={planMode ? planOrder : undefined} project={project} />
           </div>
           {zoomIndex === 0 && <p className="px-4 py-3 text-center text-xs text-ink/45">點圖釘看職業；按右下「＋」放大後可上下左右滑動</p>}
         </div>
