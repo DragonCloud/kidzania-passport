@@ -7,6 +7,7 @@ import { isPersisted, isStandalone, requestPersistence, storageUsage, type Stora
 import { BottomSheet } from '../components/BottomSheet';
 import { ChildSetupCard } from '../components/ChildSetupCard';
 import { FamilySyncSection, SignOutDialog } from '../components/sync/FamilySyncSection';
+import { PretripCheckCard } from '../components/PretripCheckCard';
 import { TrashSection } from '../components/sync/TrashSection';
 import { PassportSettings } from '../components/passport/PassportSettings';
 import { TicketPriceSettings } from '../components/passport/TicketPriceSettings';
@@ -20,6 +21,7 @@ import { BackupError, clearAllData, downloadBlob, exportBackup, importBackup, in
 import { formatDateTime } from '../lib/format';
 import { classifyOfficialImage, removeOfficialMap, saveOfficialMap } from '../lib/officialMap';
 import { prepareMapImage } from '../lib/photo';
+import { compareBackup, expectedBackupCounts, type BackupVerification } from '../lib/pretrip';
 import { setSetting } from '../lib/settings';
 import type { Floor } from '../types/models';
 
@@ -86,6 +88,7 @@ export default function SettingsPage() {
   const [includeMaps, setIncludeMaps] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [shareFile, setShareFile] = useState<File | null>(null);
+  const [verification, setVerification] = useState<BackupVerification | null>(null);
 
   const importRef = useRef<HTMLInputElement>(null);
   const [importFile, setImportFile] = useState<File | null>(null);
@@ -115,8 +118,15 @@ export default function SettingsPage() {
   async function doExport() {
     setExporting(true);
     try {
+      setVerification(null);
       const { blob, filename } = await exportBackup({ includeOfficialMaps: includeMaps });
       await setSetting('lastBackupAt', Date.now());
+      // 匯出後驗證：唯讀檢查剛產生的 ZIP；失敗只顯示結果，不阻止下載
+      try {
+        setVerification(compareBackup(await expectedBackupCounts(), await inspectBackup(blob)));
+      } catch {
+        setVerification(null);
+      }
       const file = new File([blob], filename, { type: 'application/zip' });
       // iPhone：用分享選單存到「檔案」或傳給自己較方便；不支援時直接下載
       if (navigator.canShare?.({ files: [file] })) setShareFile(file);
@@ -173,6 +183,8 @@ export default function SettingsPage() {
   return (
     <main className="mx-auto max-w-md px-4 pt-5 pb-28">
       <h1 className="text-2xl font-black">設定</h1>
+
+      <PretripCheckCard familySynced={familySynced} lastBackupAt={lastBackupAt} verification={verification} />
 
       <Card title="孩子">
         {loaded && (

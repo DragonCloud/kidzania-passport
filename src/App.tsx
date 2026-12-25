@@ -8,6 +8,7 @@ import PassportPage from './pages/PassportPage';
 import PlanPage from './pages/PlanPage';
 import StampPage from './pages/StampPage';
 import VisitReviewPage from './pages/VisitReviewPage';
+import VisitKidsPage from './pages/VisitKidsPage';
 import WalletPage from './pages/WalletPage';
 import SettingsPage from './pages/SettingsPage';
 import { UpdatePrompt } from './components/UpdatePrompt';
@@ -49,6 +50,7 @@ export default function App() {
           <Route path="/job/:id" element={<JobDetailPage />} />
           <Route path="/plan" element={<PlanPage />} />
           <Route path="/passport/visit/:id" element={<VisitReviewPage />} />
+          <Route path="/passport/visit/:id/kids" element={<VisitKidsPage />} />
           <Route path="/passport/wallet" element={<WalletPage />} />
           <Route path="/job/:id/stamp" element={<StampPage mode="new" />} />
           <Route path="/completion/:id/edit" element={<StampPage mode="edit" />} />

@@ -109,6 +109,12 @@ export default function VisitReviewPage() {
           </div>
         </section>
 
+        {review.items.length > 0 && (
+          <Link to={`/passport/visit/${visit.id}/kids`} className="mt-4 block rounded-2xl bg-brand py-3 text-center font-bold text-white">
+            給孩子看 ›
+          </Link>
+        )}
+
         <h2 className="mt-6 mb-2 text-sm font-bold text-ink/60">這次的印章與照片</h2>
         {review.items.length === 0 ? (
           <p className="rounded-2xl bg-white p-6 text-center text-sm text-ink/50 ring-1 ring-ink/5">這次入園還沒有歸入的印章。</p>
